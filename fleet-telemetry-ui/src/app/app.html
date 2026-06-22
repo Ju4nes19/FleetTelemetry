@@ -1,0 +1,113 @@
+<main class="dashboard">
+  <header class="dashboard__header">
+    <div class="brand">
+      <div class="brand__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 17h16M6.5 17l1.2-6.2A2 2 0 0 1 9.66 9.2h4.68a2 2 0 0 1 1.96 1.6l1.2 6.2M8 17v2m8-2v2M8.3 13h7.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="8.5" cy="15.2" r=".8" fill="currentColor" />
+          <circle cx="15.5" cy="15.2" r=".8" fill="currentColor" />
+        </svg>
+      </div>
+      <div>
+        <p class="eyebrow">Centro de operaciones</p>
+        <h1>Fleet Telemetry Dashboard</h1>
+        <p class="subtitle">Monitoreo de flota en tiempo real</p>
+      </div>
+    </div>
+
+    <button class="refresh-button" type="button" (click)="refresh()" [disabled]="isLoading()">
+      <svg [class.is-spinning]="isLoading()" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M20 11a8 8 0 1 0-2.34 5.66M20 4v7h-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      {{ isLoading() ? 'Actualizando...' : 'Actualizar' }}
+    </button>
+  </header>
+
+  <section class="summary" aria-label="Resumen de la flota">
+    <article class="metric-card">
+      <div class="metric-card__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 17h14M7 17l1-5.2a2 2 0 0 1 2-1.6h4a2 2 0 0 1 2 1.6l1 5.2M9 17v2m6-2v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+      </div>
+      <div>
+        <p>Vehículos registrados</p>
+        <strong>{{ vehicles().length }}</strong>
+      </div>
+      <span class="live-indicator"><i></i> En vivo</span>
+    </article>
+
+    <div class="update-note">
+      <span class="update-note__dot" aria-hidden="true"></span>
+      <div>
+        <p>Actualización automática cada 30 segundos</p>
+        @if (lastUpdated(); as updatedAt) {
+          <small>Última consulta: {{ updatedAt | date: 'HH:mm:ss' }}</small>
+        } @else {
+          <small>Esperando la primera consulta</small>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="fleet-card" aria-labelledby="fleet-title">
+    <div class="fleet-card__header">
+      <div>
+        <h2 id="fleet-title">Estado de la flota</h2>
+        <p>Ubicación y actividad reportada por cada vehículo</p>
+      </div>
+      <span class="total-pill">{{ vehicles().length }} en total</span>
+    </div>
+
+    @if (errorMessage(); as message) {
+      <div class="alert" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 4.9 3.2 17.1A2 2 0 0 0 4.9 20h14.2a2 2 0 0 0 1.7-2.9L13.7 4.9a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+        <span>{{ message }}</span>
+        <button type="button" (click)="refresh()">Reintentar</button>
+      </div>
+    }
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Vehicle ID</th>
+            <th scope="col">Latitud</th>
+            <th scope="col">Longitud</th>
+            <th scope="col">Última señal</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (vehicle of vehicles(); track vehicle.vehicleId) {
+            <tr>
+              <td data-label="Vehicle ID"><span class="vehicle-id"><i aria-hidden="true"></i>{{ vehicle.vehicleId }}</span></td>
+              <td data-label="Latitud"><span class="coordinate">{{ vehicle.lat }}</span></td>
+              <td data-label="Longitud"><span class="coordinate">{{ vehicle.lng }}</span></td>
+              <td data-label="Última señal">
+                <span class="last-seen">{{ vehicle.lastSeen | date: 'dd MMM yyyy' : 'UTC' }}</span>
+                <small>{{ vehicle.lastSeen | date: 'HH:mm:ss' : 'UTC' }} UTC</small>
+              </td>
+              <td data-label="Estado"><span class="status" [class]="statusClass(vehicle.status)"><i aria-hidden="true"></i>{{ vehicle.status }}</span></td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="empty-state" colspan="5">
+                @if (isLoading()) {
+                  <span class="loader" aria-hidden="true"></span>
+                  <strong>Cargando telemetría...</strong>
+                } @else {
+                  <strong>No hay vehículos registrados</strong>
+                  <span>Los vehículos aparecerán aquí cuando envíen su posición.</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <span><i></i> Sistema operativo</span>
+    <p>Fleet Telemetry · {{ lastUpdated() | date: 'yyyy' }}</p>
+  </footer>
+</main>
